@@ -1,6 +1,4 @@
-/* =========================
-   GLOBAL STYLES
-========================= */
+
 
 * {
     margin: 0;
@@ -22,11 +20,6 @@ body {
     color: #222;
 }
 
-
-/* =========================
-   HEADER
-========================= */
-
 header {
     background: #111827;
     color: white;
@@ -46,11 +39,6 @@ header h1 {
     font-size: 28px;
     letter-spacing: 2px;
 }
-
-
-/* =========================
-   NAVIGATION
-========================= */
 
 nav ul {
     list-style: none;
@@ -72,19 +60,9 @@ nav a:hover {
     color: #38bdf8;
 }
 
-
-/* =========================
-   MAIN CONTENT
-========================= */
-
 main {
     width: 100%;
 }
-
-
-/* =========================
-   SECTIONS
-========================= */
 
 section {
     min-height: 70vh;
@@ -114,17 +92,7 @@ section p {
     margin-bottom: 15px;
 }
 
-
-/* =========================
-   HOME SECTION
-========================= */
-
 #home {
-    /*
-       Transparent so the
-       SHP_group.jpg background
-       from the body can be seen.
-    */
 
     background: transparent;
 
@@ -153,10 +121,6 @@ section p {
 }
 
 
-/* =========================
-   ABOUT SECTION
-========================= */
-
 #about {
     background: white;
 }
@@ -180,10 +144,6 @@ section p {
     margin-top: 8px;
 }
 
-
-/* =========================
-   PROJECTS SECTION
-========================= */
 
 #projects {
     background: #f8fafc;
@@ -219,10 +179,60 @@ section p {
     margin-bottom: 0;
 }
 
+.project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
 
-/* =========================
-   CONTACT SECTION
-========================= */
+.project-link {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 11px 18px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.project-link:hover,
+.project-link:focus-visible {
+    transform: translateY(-2px);
+}
+
+.project-link:focus-visible {
+    outline: 3px solid #0f172a;
+    outline-offset: 3px;
+}
+
+.project-link-primary {
+    background: #0f172a;
+    color: white;
+}
+
+.project-link-primary:hover,
+.project-link-primary:focus-visible {
+    background: #1e293b;
+}
+
+.project-link-secondary {
+    border-color: #cbd5e1;
+    background: white;
+    color: #111827;
+}
+
+.project-link-secondary:hover,
+.project-link-secondary:focus-visible {
+    border-color: #64748b;
+    background: #f8fafc;
+}
+
 
 #contact {
     background: #e5e7eb;
@@ -308,10 +318,6 @@ section p {
 }
 
 
-/* =========================
-   FOOTER
-========================= */
-
 footer {
     background: #111827;
 
@@ -328,20 +334,11 @@ footer p {
     color: white;
 }
 
-
-/* =========================
-   IMAGES
-========================= */
-
 img {
     max-width: 100%;
     display: block;
 }
 
-
-/* =========================
-   PROFILE IMAGE
-========================= */
 
 .profile-image {
     width: 200px;
@@ -360,10 +357,6 @@ img {
 }
 
 
-/* =========================
-   GENERAL CONTENT IMAGE
-========================= */
-
 .content-image {
     width: 400px;
 
@@ -377,11 +370,6 @@ img {
         0 10px 25px rgba(0, 0, 0, 0.12);
 }
 
-
-/* =========================
-   RESPONSIVE DESIGN
-   TABLETS
-========================= */
 
 @media (max-width: 768px) {
 
@@ -426,11 +414,6 @@ img {
     }
 }
 
-
-/* =========================
-   RESPONSIVE DESIGN
-   MOBILE PHONES
-========================= */
 
 @media (max-width: 480px) {
 
@@ -481,4 +464,3 @@ img {
         font-size: 21px;
     }
 }
-
