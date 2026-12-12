@@ -171,7 +171,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const beacon = document.createElement("script");
     beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
-    beacon.type = "module";
     beacon.async = true;
     beacon.setAttribute("data-cf-beacon", JSON.stringify({ token }));
     beacon.addEventListener("error", () => {

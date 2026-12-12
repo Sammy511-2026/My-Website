@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Visitor Analytics | Site Admin</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        background: #f3f6f8;
+        color: #183044;
+      }
+
+      body {
+        box-sizing: border-box;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+
+      main {
+        padding: clamp(1.25rem, 5vw, 2.5rem);
+        border: 1px solid #d5e0e7;
+        border-radius: 1rem;
+        background: #fff;
+        box-shadow: 0 1rem 2.5rem #18304412;
+      }
+
+      h1 {
+        margin-top: 0;
+      }
+
+      .status {
+        padding: 1rem;
+        border-radius: 0.65rem;
+        background: #fff3d4;
+      }
+
+      .status.is-enabled {
+        background: #e4f6eb;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin: 1.5rem 0;
+      }
+
+      .actions a {
+        display: inline-block;
+        padding: 0.75rem 1rem;
+        border-radius: 0.55rem;
+        background: #173a53;
+        color: #fff;
+        font-weight: 650;
+        text-decoration: none;
+      }
+
+      .actions a.secondary {
+        border: 1px solid #173a53;
+        background: #fff;
+        color: #173a53;
+      }
+
+      li + li {
+        margin-top: 0.55rem;
+      }
+
+      .back-link {
+        display: inline-block;
+        margin-top: 1.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="/admin/">Site Admin</a></p>
+      <h1>Visitor Analytics</h1>
+      <p id="analytics-status" class="status" role="status" aria-live="polite">
+        Checking analytics setup…
+      </p>
+      <p>
+        When enabled, this integration sends aggregate traffic measurements to Cloudflare Web Analytics.
+        It does not collect visitor names, email addresses, or postal addresses.
+      </p>
+      <div class="actions">
+        <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">
+          Open Cloudflare reports
+        </a>
+        <a class="secondary" href="/admin/#/collections/analytics">
+          Edit analytics setup
+        </a>
+      </div>
+      <h2>First-time setup</h2>
+      <ol>
+        <li>In Cloudflare Web Analytics, add the hostname <code>sammy511.netlify.app</code>.</li>
+        <li>Copy the browser beacon token from that site's setup snippet.</li>
+        <li>In Site Admin, open <strong>Analytics Setup</strong>, paste the beacon token, and publish the change.</li>
+        <li>Return to Cloudflare Web Analytics to view reports; initial data can take a few minutes to appear.</li>
+      </ol>
+      <p>
+        Only enter the browser beacon token here. Never paste a Cloudflare account or API token.
+        The Cloudflare reports require signing in to your Cloudflare account.
+      </p>
+      <a class="back-link" href="/admin/">Back to Site Admin</a>
+    </main>
+    <script>
+      const status = document.getElementById("analytics-status");
+
+      fetch("/data/analytics.json", { cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Analytics settings returned ${response.status}`);
+          return response.json();
+        })
+        .then((settings) => {
+          const configured = typeof settings.cloudflareBeaconToken === "string"
+            && settings.cloudflareBeaconToken.trim().length > 0;
+          status.classList.toggle("is-enabled", configured);
+          status.textContent = configured
+            ? "Beacon token is configured. Open Cloudflare reports to view traffic data."
+            : "Analytics is currently off. No visitor counts are being collected by this site.";
+        })
+        .catch((error) => {
+          status.textContent = "Could not check the analytics setup. Try again later.";
+          console.error("Analytics setup status could not be loaded:", error);
+        });
+    </script>
+  </body>
+</html>
