@@ -2,14 +2,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const projectsList = document.getElementById("projects-list");
   const mediaList = document.getElementById("media-list");
-  const giscusOrigin = "https://giscus.app";
-  const giscusSessionKey = "giscus-session";
-  const giscusFrames = [];
   let slideTimer;
   let slides = [];
   let activeSlide = 0;
-  let giscusPageUrl = "";
-  let giscusSession = "";
+  let commentsClient;
+  let commentsClientKey = "";
 
   if (window.netlifyIdentity) {
     window.netlifyIdentity.on("init", (user) => {
@@ -56,147 +53,279 @@ document.addEventListener("DOMContentLoaded", () => {
     return image;
   }
 
-  function initializeGiscus() {
-    const pageUrl = new URL(window.location.href);
-    giscusSession = pageUrl.searchParams.get("giscus") || "";
-    const savedSession = localStorage.getItem(giscusSessionKey);
-    pageUrl.searchParams.delete("giscus");
-    pageUrl.hash = "";
-    giscusPageUrl = pageUrl.toString();
+  function getCommentsClient(settings) {
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      throw new Error("The email comments service could not be loaded. Please refresh and try again.");
+    }
+    if (typeof settings.supabaseUrl !== "string" || !settings.supabaseUrl.trim()) {
+      throw new Error("Email comments are not configured yet. Add a Supabase Project URL in Site Admin → Comments Setup.");
+    }
+    if (typeof settings.supabaseAnonKey !== "string" || !settings.supabaseAnonKey.trim()) {
+      throw new Error("Email comments are not configured yet. Add a Supabase public key in Site Admin → Comments Setup.");
+    }
 
-    if (giscusSession) {
-      localStorage.setItem(giscusSessionKey, JSON.stringify(giscusSession));
-      history.replaceState(undefined, document.title, giscusPageUrl);
-    } else if (savedSession) {
+    let projectUrl;
+    try {
+      projectUrl = new URL(settings.supabaseUrl.trim());
+    } catch (error) {
+      throw new Error("Enter a valid HTTPS Supabase Project URL.");
+    }
+    if (projectUrl.protocol !== "https:") {
+      throw new Error("The Supabase Project URL must use HTTPS.");
+    }
+
+    const anonKey = settings.supabaseAnonKey.trim();
+    const clientKey = `${projectUrl.origin}:${anonKey}`;
+    if (!commentsClient || commentsClientKey !== clientKey) {
+      commentsClient = window.supabase.createClient(projectUrl.origin, anonKey);
+      commentsClientKey = clientKey;
+    }
+    return commentsClient;
+  }
+
+  function errorMessage(error) {
+    return error && typeof error.message === "string"
+      ? error.message
+      : "Something went wrong. Please try again.";
+  }
+
+  function addCommentField(form, labelText, name, type, required, maxLength) {
+    const label = makeElement("label", "comment-field");
+    label.append(makeElement("span", "", labelText));
+    const field = type === "textarea" ? document.createElement("textarea") : document.createElement("input");
+    if (type !== "textarea") field.type = type;
+    field.name = name;
+    field.required = required;
+    field.maxLength = maxLength;
+    label.append(field);
+    form.append(label);
+    return field;
+  }
+
+  function setCommentStatus(status, message, isError) {
+    status.textContent = message;
+    status.classList.toggle("is-error", Boolean(isError));
+  }
+
+  function renderCommentList(container, comments) {
+    const list = makeElement("div", "comment-list");
+    if (!comments.length) {
+      list.append(makeElement("p", "comments-empty", "No comments yet. Be the first to comment."));
+    }
+
+    comments.forEach((comment) => {
+      const item = makeElement("article", "comment-item");
+      const meta = makeElement("div", "comment-meta");
+      meta.append(makeElement("strong", "comment-author", comment.display_name || "Member"));
+      const date = new Date(comment.created_at);
+      if (!Number.isNaN(date.getTime())) {
+        const time = makeElement("time", "comment-date", date.toLocaleString());
+        time.dateTime = date.toISOString();
+        meta.append(time);
+      }
+      item.append(meta, makeElement("p", "comment-body", comment.body || ""));
+      list.append(item);
+    });
+
+    container.append(list);
+  }
+
+  function renderEmailAuthForm(container, client, reloadComments) {
+    const section = makeElement("section", "comment-auth");
+    section.append(makeElement("p", "comment-auth-intro", "Sign in or create an account with your email to comment."));
+    const form = makeElement("form", "comment-auth-form");
+    const displayName = addCommentField(form, "Display name", "display-name", "text", false, 80);
+    const email = addCommentField(form, "Email address", "email", "email", true, 254);
+    const password = addCommentField(form, "Password (at least 8 characters)", "password", "password", true, 128);
+    password.minLength = 8;
+    email.autocomplete = "email";
+    password.autocomplete = "current-password";
+    displayName.autocomplete = "nickname";
+
+    const actions = makeElement("div", "comment-actions");
+    const signIn = makeElement("button", "comment-action-button comment-action-primary", "Sign in");
+    signIn.type = "submit";
+    const signUp = makeElement("button", "comment-action-button comment-action-secondary", "Create account");
+    signUp.type = "button";
+    actions.append(signIn, signUp);
+    const status = makeElement("p", "comment-status");
+    status.setAttribute("aria-live", "polite");
+    form.append(actions, status);
+    section.append(form);
+
+    async function authenticate(mode) {
+      if (!form.reportValidity()) return;
+      if (mode === "signup" && !displayName.value.trim()) {
+        displayName.setCustomValidity("Enter a display name for your comments.");
+        displayName.reportValidity();
+        displayName.setCustomValidity("");
+        return;
+      }
+
+      signIn.disabled = true;
+      signUp.disabled = true;
+      setCommentStatus(status, mode === "signup" ? "Creating your account…" : "Signing in…", false);
       try {
-        const parsedSession = JSON.parse(savedSession);
-        if (typeof parsedSession === "string") giscusSession = parsedSession;
-        else {
-          localStorage.removeItem(giscusSessionKey);
-          console.warn("[giscus] Invalid session cleared.");
+        const result = mode === "signup"
+          ? await client.auth.signUp({
+            email: email.value.trim(),
+            password: password.value,
+            options: {
+              data: { display_name: displayName.value.trim() },
+              emailRedirectTo: window.location.origin
+            }
+          })
+          : await client.auth.signInWithPassword({
+            email: email.value.trim(),
+            password: password.value
+          });
+        if (result.error) throw result.error;
+        if (mode === "signup" && !result.data.session) {
+          setCommentStatus(status, "Check your email to confirm your account, then sign in.", false);
+          return;
         }
+        reloadComments();
       } catch (error) {
-        localStorage.removeItem(giscusSessionKey);
-        console.warn("[giscus] Invalid session cleared:", error);
+        setCommentStatus(status, errorMessage(error), true);
+      } finally {
+        signIn.disabled = false;
+        signUp.disabled = false;
       }
     }
 
-    window.addEventListener("message", handleGiscusMessage);
-  }
-
-  function clearGiscusSession() {
-    localStorage.removeItem(giscusSessionKey);
-    giscusSession = "";
-    giscusFrames.forEach((frame) => {
-      const frameUrl = new URL(frame.src);
-      frameUrl.searchParams.delete("session");
-      frame.src = frameUrl.toString();
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      authenticate("signin");
     });
+    signUp.addEventListener("click", () => authenticate("signup"));
+    container.append(section);
   }
 
-  function handleGiscusMessage(event) {
-    if (event.origin !== giscusOrigin) return;
-    const data = event.data;
-    if (!data || typeof data !== "object" || !data.giscus || typeof data.giscus !== "object") return;
+  function renderCommentForm(container, client, session, targetKey, reloadComments) {
+    const section = makeElement("section", "comment-compose");
+    const user = session.user || {};
+    const metadata = user.user_metadata || {};
+    const emailName = typeof user.email === "string" ? user.email.split("@")[0] : "";
+    const initialName = typeof metadata.display_name === "string" ? metadata.display_name : emailName;
+    const accountLabel = makeElement("p", "comment-account", `Signed in as ${user.email || "email account"}`);
+    const form = makeElement("form", "comment-form");
+    const displayName = addCommentField(form, "Display name", "display-name", "text", true, 80);
+    displayName.value = initialName;
+    displayName.autocomplete = "nickname";
+    const body = addCommentField(form, "Your comment", "body", "textarea", true, 2000);
+    body.rows = 4;
 
-    const frame = giscusFrames.find((item) => item.contentWindow === event.source);
-    if (!frame) return;
+    const actions = makeElement("div", "comment-actions");
+    const submit = makeElement("button", "comment-action-button comment-action-primary", "Post comment");
+    submit.type = "submit";
+    const signOut = makeElement("button", "comment-action-button comment-action-secondary", "Sign out");
+    signOut.type = "button";
+    actions.append(submit, signOut);
+    const status = makeElement("p", "comment-status");
+    status.setAttribute("aria-live", "polite");
+    form.append(actions, status);
+    section.append(accountLabel, form);
 
-    const message = data.giscus;
-    if (typeof message.resizeHeight === "number") {
-      frame.style.height = `${message.resizeHeight}px`;
-    }
-    if (message.signOut) {
-      clearGiscusSession();
-      return;
-    }
-    if (!message.error) return;
-    if (typeof message.error !== "string") {
-      console.error("[giscus] Widget returned an invalid error message:", message.error);
-      return;
-    }
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      submit.disabled = true;
+      setCommentStatus(status, "Posting your comment…", false);
+      try {
+        const { error } = await client.from("portfolio_comments").insert({
+          target_key: targetKey,
+          user_id: user.id,
+          display_name: displayName.value.trim(),
+          body: body.value.trim()
+        });
+        if (error) throw error;
+        reloadComments();
+      } catch (error) {
+        setCommentStatus(status, errorMessage(error), true);
+        submit.disabled = false;
+      }
+    });
 
-    if (
-      message.error.includes("Bad credentials") ||
-      message.error.includes("Invalid state value") ||
-      message.error.includes("State has expired")
-    ) {
-      if (localStorage.getItem(giscusSessionKey) !== null) {
-        console.warn("[giscus] Invalid session cleared:", message.error);
-        clearGiscusSession();
+    signOut.addEventListener("click", async () => {
+      signOut.disabled = true;
+      try {
+        const { error } = await client.auth.signOut();
+        if (error) throw error;
+        reloadComments();
+      } catch (error) {
+        setCommentStatus(status, errorMessage(error), true);
+        signOut.disabled = false;
+      }
+    });
+    container.append(section);
+  }
+
+  async function renderCommentPanel(panel, settings, targetKey, retry) {
+    panel.replaceChildren(makeElement("p", "comments-loading", "Loading comments…"));
+    try {
+      const client = getCommentsClient(settings);
+      const [commentsResult, sessionResult] = await Promise.all([
+        client
+          .from("portfolio_comments")
+          .select("id, display_name, body, created_at")
+          .eq("target_key", targetKey)
+          .order("created_at", { ascending: false })
+          .limit(100),
+        client.auth.getSession()
+      ]);
+      if (commentsResult.error) throw commentsResult.error;
+      if (sessionResult.error) throw sessionResult.error;
+
+      const content = makeElement("div", "comments-content");
+      renderCommentList(content, commentsResult.data || []);
+      if (sessionResult.data.session) {
+        renderCommentForm(content, client, sessionResult.data.session, targetKey, retry);
       } else {
-        console.error("[giscus] Authentication failed:", message.error);
+        renderEmailAuthForm(content, client, retry);
       }
-    } else if (message.error.includes("Discussion not found")) {
-      console.warn("[giscus] Discussion not found; it will be created on the first comment or reaction.");
-    } else {
-      console.error("[giscus] Widget error:", message.error);
+      panel.replaceChildren(content);
+      return true;
+    } catch (error) {
+      const message = makeElement("p", "comments-error", errorMessage(error));
+      const retryButton = makeElement("button", "comment-action-button comment-action-secondary", "Try again");
+      retryButton.type = "button";
+      retryButton.addEventListener("click", retry);
+      panel.replaceChildren(message, retryButton);
+      return false;
     }
   }
 
-  function ensureGiscusStyles() {
-    if (document.getElementById("giscus-css")) return;
-    const stylesheet = document.createElement("link");
-    stylesheet.id = "giscus-css";
-    stylesheet.rel = "stylesheet";
-    stylesheet.href = `${giscusOrigin}/default.css`;
-    document.head.prepend(stylesheet);
-  }
-
-  function createGiscusFrame(settings, term) {
-    const description = document.querySelector('meta[name="description"]');
-    const backLink = document.querySelector('meta[name="giscus:backlink"]');
-    const parameters = new URLSearchParams({
-      origin: giscusPageUrl,
-      session: giscusSession,
-      theme: "light",
-      reactionsEnabled: "1",
-      emitMetadata: "0",
-      inputPosition: "top",
-      repo: settings.repo,
-      repoId: settings.repoId,
-      category: settings.category || "General",
-      categoryId: settings.categoryId,
-      strict: "1",
-      description: description ? description.content : "",
-      backLink: backLink ? backLink.content : giscusPageUrl,
-      term
-    });
-    const iframe = document.createElement("iframe");
-    iframe.className = "giscus-frame giscus-frame--loading";
-    iframe.title = "Comments";
-    iframe.scrolling = "no";
-    iframe.allow = "clipboard-write";
-    iframe.src = `${giscusOrigin}/en/widget?${parameters}`;
-    iframe.style.opacity = "0";
-    iframe.addEventListener("load", () => {
-      iframe.style.removeProperty("opacity");
-      iframe.classList.remove("giscus-frame--loading");
-    });
-    giscusFrames.push(iframe);
-    return iframe;
-  }
-
-  function addComments(container, settings, term) {
+  function addComments(container, settings, targetKey) {
     const comments = makeElement("div", "comments");
-    const heading = makeElement("h4", "comments-heading", "Comments");
-    comments.append(heading);
+    const toggle = makeElement("button", "comments-toggle", "Show comments");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    const panel = makeElement("div", "comments-panel");
+    panel.hidden = true;
+    comments.append(toggle, panel);
 
-    if (!settings.repo || !settings.repoId || !settings.categoryId) {
-      const notice = makeElement(
-        "p",
-        "comments-notice",
-        "Comments will be available after Giscus is configured in Site Admin → Comments."
-      );
-      comments.append(notice);
-      container.append(comments);
-      return;
-    }
+    let loaded = false;
+    let loading = false;
+    let loadComments;
+    loadComments = () => {
+      if (loading) return;
+      loading = true;
+      renderCommentPanel(panel, settings, targetKey, loadComments)
+        .then((success) => {
+          loaded = success;
+        })
+        .finally(() => {
+          loading = false;
+        });
+    };
 
-    ensureGiscusStyles();
-    const frame = makeElement("div", "giscus");
-    frame.append(createGiscusFrame(settings, term));
-    comments.append(frame);
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      panel.hidden = expanded;
+      toggle.textContent = expanded ? "Show comments" : "Hide comments";
+      if (!expanded && !loaded) loadComments();
+    });
     container.append(comments);
   }
 
@@ -405,7 +534,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("visibilitychange", startSlideshow);
 
-  initializeGiscus();
   loadPortfolio().catch((error) => {
     console.error("Failed to load portfolio content:", error);
     projectsList.replaceChildren(makeElement("p", "content-error", "Projects could not be loaded. Please try again later."));

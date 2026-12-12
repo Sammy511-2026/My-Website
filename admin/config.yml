@@ -113,11 +113,9 @@ collections:
   - name: "comments"
     label: "Comments Setup"
     files:
-      - name: "giscus"
-        label: "Giscus / GitHub Discussions"
+      - name: "email-comments"
+        label: "Email Comments"
         file: "data/comments.json"
         fields:
-          - { label: "Public GitHub Repository (owner/name)", name: "repo", widget: "string" }
-          - { label: "Repository ID from giscus.app", name: "repoId", widget: "string", hint: "Make the repository public, enable Discussions, then copy its ID from https://giscus.app/." }
-          - { label: "Discussion Category", name: "category", widget: "string" }
-          - { label: "Category ID from giscus.app", name: "categoryId", widget: "string", hint: "Copy the category ID from https://giscus.app/. Visitors need a GitHub account to comment." }
+          - { label: "Supabase Project URL", name: "supabaseUrl", widget: "string", hint: "Copy the Project URL from Supabase Settings → API. Add https://sammy511.netlify.app to Supabase Auth URL Configuration." }
+          - { label: "Supabase Public Key", name: "supabaseAnonKey", widget: "string", hint: "Use the publishable or legacy anon key, never the service_role or secret key. Run supabase/schema.sql in the Supabase SQL Editor first." }

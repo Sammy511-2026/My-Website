@@ -1,6 +1,4 @@
 {
-  "repo": "Sammy511-2026/My-Website",
-  "repoId": "R_kgDOUXjD8g",
-  "category": "Announcements",
-  "categoryId": "DIC_kwDOUXjD8s4DNSbJ"
+  "supabaseUrl": "",
+  "supabaseAnonKey": ""
 }
