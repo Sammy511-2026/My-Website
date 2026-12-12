@@ -2,9 +2,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const projectsList = document.getElementById("projects-list");
   const mediaList = document.getElementById("media-list");
+  const giscusOrigin = "https://giscus.app";
+  const giscusSessionKey = "giscus-session";
+  const giscusFrames = [];
   let slideTimer;
   let slides = [];
   let activeSlide = 0;
+  let giscusPageUrl = "";
+  let giscusSession = "";
 
   if (window.netlifyIdentity) {
     window.netlifyIdentity.on("init", (user) => {
@@ -51,12 +56,133 @@ document.addEventListener("DOMContentLoaded", () => {
     return image;
   }
 
+  function initializeGiscus() {
+    const pageUrl = new URL(window.location.href);
+    giscusSession = pageUrl.searchParams.get("giscus") || "";
+    const savedSession = localStorage.getItem(giscusSessionKey);
+    pageUrl.searchParams.delete("giscus");
+    pageUrl.hash = "";
+    giscusPageUrl = pageUrl.toString();
+
+    if (giscusSession) {
+      localStorage.setItem(giscusSessionKey, JSON.stringify(giscusSession));
+      history.replaceState(undefined, document.title, giscusPageUrl);
+    } else if (savedSession) {
+      try {
+        const parsedSession = JSON.parse(savedSession);
+        if (typeof parsedSession === "string") giscusSession = parsedSession;
+        else {
+          localStorage.removeItem(giscusSessionKey);
+          console.warn("[giscus] Invalid session cleared.");
+        }
+      } catch (error) {
+        localStorage.removeItem(giscusSessionKey);
+        console.warn("[giscus] Invalid session cleared:", error);
+      }
+    }
+
+    window.addEventListener("message", handleGiscusMessage);
+  }
+
+  function clearGiscusSession() {
+    localStorage.removeItem(giscusSessionKey);
+    giscusSession = "";
+    giscusFrames.forEach((frame) => {
+      const frameUrl = new URL(frame.src);
+      frameUrl.searchParams.delete("session");
+      frame.src = frameUrl.toString();
+    });
+  }
+
+  function handleGiscusMessage(event) {
+    if (event.origin !== giscusOrigin) return;
+    const data = event.data;
+    if (!data || typeof data !== "object" || !data.giscus || typeof data.giscus !== "object") return;
+
+    const frame = giscusFrames.find((item) => item.contentWindow === event.source);
+    if (!frame) return;
+
+    const message = data.giscus;
+    if (typeof message.resizeHeight === "number") {
+      frame.style.height = `${message.resizeHeight}px`;
+    }
+    if (message.signOut) {
+      clearGiscusSession();
+      return;
+    }
+    if (!message.error) return;
+    if (typeof message.error !== "string") {
+      console.error("[giscus] Widget returned an invalid error message:", message.error);
+      return;
+    }
+
+    if (
+      message.error.includes("Bad credentials") ||
+      message.error.includes("Invalid state value") ||
+      message.error.includes("State has expired")
+    ) {
+      if (localStorage.getItem(giscusSessionKey) !== null) {
+        console.warn("[giscus] Invalid session cleared:", message.error);
+        clearGiscusSession();
+      } else {
+        console.error("[giscus] Authentication failed:", message.error);
+      }
+    } else if (message.error.includes("Discussion not found")) {
+      console.warn("[giscus] Discussion not found; it will be created on the first comment or reaction.");
+    } else {
+      console.error("[giscus] Widget error:", message.error);
+    }
+  }
+
+  function ensureGiscusStyles() {
+    if (document.getElementById("giscus-css")) return;
+    const stylesheet = document.createElement("link");
+    stylesheet.id = "giscus-css";
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = `${giscusOrigin}/default.css`;
+    document.head.prepend(stylesheet);
+  }
+
+  function createGiscusFrame(settings, term) {
+    const description = document.querySelector('meta[name="description"]');
+    const backLink = document.querySelector('meta[name="giscus:backlink"]');
+    const parameters = new URLSearchParams({
+      origin: giscusPageUrl,
+      session: giscusSession,
+      theme: "light",
+      reactionsEnabled: "1",
+      emitMetadata: "0",
+      inputPosition: "top",
+      repo: settings.repo,
+      repoId: settings.repoId,
+      category: settings.category || "General",
+      categoryId: settings.categoryId,
+      strict: "1",
+      description: description ? description.content : "",
+      backLink: backLink ? backLink.content : giscusPageUrl,
+      term
+    });
+    const iframe = document.createElement("iframe");
+    iframe.className = "giscus-frame giscus-frame--loading";
+    iframe.title = "Comments";
+    iframe.scrolling = "no";
+    iframe.allow = "clipboard-write";
+    iframe.src = `${giscusOrigin}/en/widget?${parameters}`;
+    iframe.style.opacity = "0";
+    iframe.addEventListener("load", () => {
+      iframe.style.removeProperty("opacity");
+      iframe.classList.remove("giscus-frame--loading");
+    });
+    giscusFrames.push(iframe);
+    return iframe;
+  }
+
   function addComments(container, settings, term) {
     const comments = makeElement("div", "comments");
     const heading = makeElement("h4", "comments-heading", "Comments");
     comments.append(heading);
 
-    if (!settings.repoId || !settings.categoryId) {
+    if (!settings.repo || !settings.repoId || !settings.categoryId) {
       const notice = makeElement(
         "p",
         "comments-notice",
@@ -67,24 +193,9 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    ensureGiscusStyles();
     const frame = makeElement("div", "giscus");
-    const script = document.createElement("script");
-    script.src = "https://giscus.app/client.js";
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.setAttribute("data-repo", settings.repo);
-    script.setAttribute("data-repo-id", settings.repoId);
-    script.setAttribute("data-category", settings.category || "General");
-    script.setAttribute("data-category-id", settings.categoryId);
-    script.setAttribute("data-mapping", "specific");
-    script.setAttribute("data-term", term);
-    script.setAttribute("data-strict", "1");
-    script.setAttribute("data-reactions-enabled", "1");
-    script.setAttribute("data-emit-metadata", "0");
-    script.setAttribute("data-input-position", "top");
-    script.setAttribute("data-theme", "light");
-    script.setAttribute("data-lang", "en");
-    frame.append(script);
+    frame.append(createGiscusFrame(settings, term));
     comments.append(frame);
     container.append(comments);
   }
@@ -294,6 +405,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("visibilitychange", startSlideshow);
 
+  initializeGiscus();
   loadPortfolio().catch((error) => {
     console.error("Failed to load portfolio content:", error);
     projectsList.replaceChildren(makeElement("p", "content-error", "Projects could not be loaded. Please try again later."));
