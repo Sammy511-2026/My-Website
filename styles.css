@@ -384,8 +384,7 @@ section p {
 .comments-loading,
 .comments-error,
 .comments-empty,
-.comment-auth-intro,
-.comment-account,
+.comment-privacy-note,
 .comment-status {
     font-size: 0.9rem;
 }
@@ -396,7 +395,6 @@ section p {
 }
 
 .comment-list,
-.comment-auth,
 .comment-compose {
     display: grid;
     gap: 14px;
@@ -438,10 +436,22 @@ section p {
     overflow-wrap: anywhere;
 }
 
-.comment-auth-form,
 .comment-form {
     display: grid;
     gap: 12px;
+}
+
+.comment-privacy-note {
+    margin: -4px 0 0;
+    color: #64748b;
+}
+
+.comment-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
 }
 
 .comment-field {

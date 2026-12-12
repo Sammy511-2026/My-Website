@@ -114,8 +114,8 @@ collections:
     label: "Comments Setup"
     files:
       - name: "email-comments"
-        label: "Email Comments"
+        label: "Visitor Comments"
         file: "data/comments.json"
         fields:
-          - { label: "Supabase Project URL", name: "supabaseUrl", widget: "string", hint: "Copy the Project URL from Supabase Settings → API. Add https://sammy511.netlify.app to Supabase Auth URL Configuration." }
-          - { label: "Supabase Public Key", name: "supabaseAnonKey", widget: "string", hint: "Use the publishable or legacy anon key, never the service_role or secret key. Run supabase/schema.sql in the Supabase SQL Editor first." }
+          - { label: "Supabase Project URL", name: "supabaseUrl", widget: "string", hint: "Copy the Project URL from Supabase Settings → API." }
+          - { label: "Supabase Public Key", name: "supabaseAnonKey", widget: "string", hint: "Use the publishable or legacy anon key, never the service_role or secret key. Run supabase/schema.sql in the Supabase SQL Editor first. Visitor email addresses are stored privately and are not returned by the public comments API." }

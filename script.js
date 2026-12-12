@@ -55,13 +55,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function getCommentsClient(settings) {
     if (!window.supabase || typeof window.supabase.createClient !== "function") {
-      throw new Error("The email comments service could not be loaded. Please refresh and try again.");
+      throw new Error("The comments service could not be loaded. Please refresh and try again.");
     }
     if (typeof settings.supabaseUrl !== "string" || !settings.supabaseUrl.trim()) {
-      throw new Error("Email comments are not configured yet. Add a Supabase Project URL in Site Admin → Comments Setup.");
+      throw new Error("Comments are not configured yet. Add a Supabase Project URL in Site Admin → Comments Setup.");
     }
     if (typeof settings.supabaseAnonKey !== "string" || !settings.supabaseAnonKey.trim()) {
-      throw new Error("Email comments are not configured yet. Add a Supabase public key in Site Admin → Comments Setup.");
+      throw new Error("Comments are not configured yet. Add a Supabase public key in Site Admin → Comments Setup.");
     }
 
     let projectUrl;
@@ -77,7 +77,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const anonKey = settings.supabaseAnonKey.trim();
     const clientKey = `${projectUrl.origin}:${anonKey}`;
     if (!commentsClient || commentsClientKey !== clientKey) {
-      commentsClient = window.supabase.createClient(projectUrl.origin, anonKey);
+      commentsClient = window.supabase.createClient(projectUrl.origin, anonKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
+        }
+      });
       commentsClientKey = clientKey;
     }
     return commentsClient;
@@ -130,112 +136,52 @@ document.addEventListener("DOMContentLoaded", () => {
     container.append(list);
   }
 
-  function renderEmailAuthForm(container, client, reloadComments) {
-    const section = makeElement("section", "comment-auth");
-    section.append(makeElement("p", "comment-auth-intro", "Sign in or create an account with your email to comment."));
-    const form = makeElement("form", "comment-auth-form");
-    const displayName = addCommentField(form, "Display name", "display-name", "text", false, 80);
+  function renderCommentForm(container, client, targetKey, reloadComments) {
+    const section = makeElement("section", "comment-compose");
+    const form = makeElement("form", "comment-form");
+    const displayName = addCommentField(form, "Your name", "display-name", "text", true, 80);
+    displayName.autocomplete = "name";
     const email = addCommentField(form, "Email address", "email", "email", true, 254);
-    const password = addCommentField(form, "Password (at least 8 characters)", "password", "password", true, 128);
-    password.minLength = 8;
     email.autocomplete = "email";
-    password.autocomplete = "current-password";
-    displayName.autocomplete = "nickname";
+    const privacyNote = makeElement("p", "comment-privacy-note", "Your email is stored privately, is not verified, and will not appear with your comment.");
+    form.append(privacyNote);
+    const body = addCommentField(form, "Your comment", "body", "textarea", true, 2000);
+    body.rows = 4;
+
+    const honeypot = document.createElement("input");
+    honeypot.type = "text";
+    honeypot.name = "website";
+    honeypot.tabIndex = -1;
+    honeypot.autocomplete = "off";
+    honeypot.setAttribute("aria-hidden", "true");
+    honeypot.className = "comment-honeypot";
+    form.append(honeypot);
 
     const actions = makeElement("div", "comment-actions");
-    const signIn = makeElement("button", "comment-action-button comment-action-primary", "Sign in");
-    signIn.type = "submit";
-    const signUp = makeElement("button", "comment-action-button comment-action-secondary", "Create account");
-    signUp.type = "button";
-    actions.append(signIn, signUp);
+    const submit = makeElement("button", "comment-action-button comment-action-primary", "Post comment");
+    submit.type = "submit";
+    actions.append(submit);
     const status = makeElement("p", "comment-status");
     status.setAttribute("aria-live", "polite");
     form.append(actions, status);
     section.append(form);
 
-    async function authenticate(mode) {
-      if (!form.reportValidity()) return;
-      if (mode === "signup" && !displayName.value.trim()) {
-        displayName.setCustomValidity("Enter a display name for your comments.");
-        displayName.reportValidity();
-        displayName.setCustomValidity("");
-        return;
-      }
-
-      signIn.disabled = true;
-      signUp.disabled = true;
-      setCommentStatus(status, mode === "signup" ? "Creating your account…" : "Signing in…", false);
-      try {
-        const result = mode === "signup"
-          ? await client.auth.signUp({
-            email: email.value.trim(),
-            password: password.value,
-            options: {
-              data: { display_name: displayName.value.trim() },
-              emailRedirectTo: window.location.origin
-            }
-          })
-          : await client.auth.signInWithPassword({
-            email: email.value.trim(),
-            password: password.value
-          });
-        if (result.error) throw result.error;
-        if (mode === "signup" && !result.data.session) {
-          setCommentStatus(status, "Check your email to confirm your account, then sign in.", false);
-          return;
-        }
-        reloadComments();
-      } catch (error) {
-        setCommentStatus(status, errorMessage(error), true);
-      } finally {
-        signIn.disabled = false;
-        signUp.disabled = false;
-      }
-    }
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      authenticate("signin");
-    });
-    signUp.addEventListener("click", () => authenticate("signup"));
-    container.append(section);
-  }
-
-  function renderCommentForm(container, client, session, targetKey, reloadComments) {
-    const section = makeElement("section", "comment-compose");
-    const user = session.user || {};
-    const metadata = user.user_metadata || {};
-    const emailName = typeof user.email === "string" ? user.email.split("@")[0] : "";
-    const initialName = typeof metadata.display_name === "string" ? metadata.display_name : emailName;
-    const accountLabel = makeElement("p", "comment-account", `Signed in as ${user.email || "email account"}`);
-    const form = makeElement("form", "comment-form");
-    const displayName = addCommentField(form, "Display name", "display-name", "text", true, 80);
-    displayName.value = initialName;
-    displayName.autocomplete = "nickname";
-    const body = addCommentField(form, "Your comment", "body", "textarea", true, 2000);
-    body.rows = 4;
-
-    const actions = makeElement("div", "comment-actions");
-    const submit = makeElement("button", "comment-action-button comment-action-primary", "Post comment");
-    submit.type = "submit";
-    const signOut = makeElement("button", "comment-action-button comment-action-secondary", "Sign out");
-    signOut.type = "button";
-    actions.append(submit, signOut);
-    const status = makeElement("p", "comment-status");
-    status.setAttribute("aria-live", "polite");
-    form.append(actions, status);
-    section.append(accountLabel, form);
-
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
+      if (honeypot.value) {
+        form.reset();
+        setCommentStatus(status, "Thanks. Your comment has been received.", false);
+        return;
+      }
+
       submit.disabled = true;
       setCommentStatus(status, "Posting your comment…", false);
       try {
         const { error } = await client.from("portfolio_comments").insert({
           target_key: targetKey,
-          user_id: user.id,
           display_name: displayName.value.trim(),
+          email_address: email.value.trim(),
           body: body.value.trim()
         });
         if (error) throw error;
@@ -245,18 +191,6 @@ document.addEventListener("DOMContentLoaded", () => {
         submit.disabled = false;
       }
     });
-
-    signOut.addEventListener("click", async () => {
-      signOut.disabled = true;
-      try {
-        const { error } = await client.auth.signOut();
-        if (error) throw error;
-        reloadComments();
-      } catch (error) {
-        setCommentStatus(status, errorMessage(error), true);
-        signOut.disabled = false;
-      }
-    });
     container.append(section);
   }
 
@@ -264,25 +198,17 @@ document.addEventListener("DOMContentLoaded", () => {
     panel.replaceChildren(makeElement("p", "comments-loading", "Loading comments…"));
     try {
       const client = getCommentsClient(settings);
-      const [commentsResult, sessionResult] = await Promise.all([
-        client
-          .from("portfolio_comments")
-          .select("id, display_name, body, created_at")
-          .eq("target_key", targetKey)
-          .order("created_at", { ascending: false })
-          .limit(100),
-        client.auth.getSession()
-      ]);
+      const commentsResult = await client
+        .from("portfolio_comments")
+        .select("id, display_name, body, created_at")
+        .eq("target_key", targetKey)
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (commentsResult.error) throw commentsResult.error;
-      if (sessionResult.error) throw sessionResult.error;
 
       const content = makeElement("div", "comments-content");
       renderCommentList(content, commentsResult.data || []);
-      if (sessionResult.data.session) {
-        renderCommentForm(content, client, sessionResult.data.session, targetKey, retry);
-      } else {
-        renderEmailAuthForm(content, client, retry);
-      }
+      renderCommentForm(content, client, targetKey, retry);
       panel.replaceChildren(content);
       return true;
     } catch (error) {
