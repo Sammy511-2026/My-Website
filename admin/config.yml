@@ -1,0 +1,123 @@
+local_backend: true
+
+backend:
+  name: git-gateway
+  branch: main
+
+media_folder: "images/uploads"
+public_folder: "/images/uploads"
+
+collections:
+  - name: "site"
+    label: "Site Settings"
+    files:
+      - name: "settings"
+        label: "Site Name & Metadata"
+        file: "data/site.json"
+        fields:
+          - { label: "Site Name", name: "siteName", widget: "string" }
+          - { label: "Browser Page Title", name: "pageTitle", widget: "string" }
+          - { label: "Search Description", name: "description", widget: "text" }
+          - { label: "Name Link URL", name: "profileUrl", widget: "string", required: false }
+          - { label: "Footer Text", name: "footerText", widget: "string" }
+
+  - name: "home"
+    label: "Homepage"
+    files:
+      - name: "hero"
+        label: "Hero & Cover Photos"
+        file: "data/home.json"
+        fields:
+          - { label: "Headline", name: "heroHeadline", widget: "string" }
+          - { label: "Introduction", name: "heroIntro", widget: "text" }
+          - label: "Rotating Cover Photos"
+            name: "slides"
+            widget: "list"
+            summary: "{{alt}}"
+            fields:
+              - { label: "Image", name: "image", widget: "image" }
+              - { label: "Alternative Text", name: "alt", widget: "string" }
+
+  - name: "about"
+    label: "About"
+    files:
+      - name: "about"
+        label: "About Me"
+        file: "data/about.json"
+        fields:
+          - { label: "Section Title", name: "title", widget: "string" }
+          - label: "Paragraphs"
+            name: "paragraphs"
+            widget: "list"
+            field: { label: "Paragraph", name: "paragraph", widget: "text" }
+
+  - name: "projects"
+    label: "Projects"
+    files:
+      - name: "projects"
+        label: "Project List"
+        file: "data/projects.json"
+        fields:
+          - { label: "Section Title", name: "title", widget: "string" }
+          - { label: "Introduction", name: "intro", widget: "text" }
+          - label: "Projects"
+            name: "projects"
+            widget: "list"
+            summary: "{{title}}"
+            fields:
+              - { label: "Unique Slug (keep stable for comments)", name: "slug", widget: "string" }
+              - { label: "Project Title", name: "title", widget: "string" }
+              - { label: "Description", name: "description", widget: "text" }
+              - { label: "Cover Image", name: "cover", widget: "image", required: false }
+              - { label: "Cover Image Alternative Text", name: "coverAlt", widget: "string", required: false }
+              - { label: "Primary Link Text", name: "primaryText", widget: "string", required: false }
+              - { label: "Primary Link URL", name: "primaryUrl", widget: "string", required: false }
+              - { label: "Secondary Link Text", name: "secondaryText", widget: "string", required: false }
+              - { label: "Secondary Link URL", name: "secondaryUrl", widget: "string", required: false }
+
+  - name: "media"
+    label: "Media"
+    files:
+      - name: "media"
+        label: "Media Gallery"
+        file: "data/media.json"
+        fields:
+          - { label: "Section Title", name: "title", widget: "string" }
+          - { label: "Introduction", name: "intro", widget: "text" }
+          - label: "Media Items"
+            name: "items"
+            widget: "list"
+            summary: "{{title}}"
+            fields:
+              - { label: "Unique Slug (keep stable for comments)", name: "slug", widget: "string" }
+              - { label: "Title", name: "title", widget: "string" }
+              - { label: "Caption", name: "caption", widget: "text", required: false }
+              - { label: "Image (uploads are saved to the media library)", name: "image", widget: "image" }
+              - { label: "Alternative Text", name: "alt", widget: "string" }
+
+  - name: "contact"
+    label: "Contact"
+    files:
+      - name: "contact"
+        label: "Contact Details"
+        file: "data/contact.json"
+        fields:
+          - { label: "Section Title", name: "title", widget: "string" }
+          - { label: "Introduction", name: "intro", widget: "text" }
+          - { label: "Email Address", name: "email", widget: "string" }
+          - { label: "WhatsApp Display Text", name: "whatsappLabel", widget: "string" }
+          - { label: "WhatsApp Link", name: "whatsappUrl", widget: "string" }
+          - { label: "LinkedIn Display Text", name: "linkedinLabel", widget: "string" }
+          - { label: "LinkedIn Link", name: "linkedinUrl", widget: "string" }
+
+  - name: "comments"
+    label: "Comments Setup"
+    files:
+      - name: "giscus"
+        label: "Giscus / GitHub Discussions"
+        file: "data/comments.json"
+        fields:
+          - { label: "Public GitHub Repository (owner/name)", name: "repo", widget: "string" }
+          - { label: "Repository ID from giscus.app", name: "repoId", widget: "string", hint: "Make the repository public, enable Discussions, then copy its ID from https://giscus.app/." }
+          - { label: "Discussion Category", name: "category", widget: "string" }
+          - { label: "Category ID from giscus.app", name: "categoryId", widget: "string", hint: "Copy the category ID from https://giscus.app/. Visitors need a GitHub account to comment." }

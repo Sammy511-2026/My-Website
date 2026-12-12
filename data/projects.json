@@ -1,0 +1,39 @@
+{
+  "title": "Selected Projects",
+  "intro": "These projects reflect my experience and interests across web development, data analysis, and computer networking.",
+  "projects": [
+    {
+      "slug": "pngrfl-recruitment-platform",
+      "title": "Online Police Recruitment System",
+      "description": "A web-based recruitment platform built as an independent project to help streamline the recruitment process.",
+      "cover": "",
+      "coverAlt": "",
+      "primaryText": "Visit the project",
+      "primaryUrl": "https://pngrfl.netlify.app/",
+      "secondaryText": "GitHub profile",
+      "secondaryUrl": "https://github.com/Sammy511-2026"
+    },
+    {
+      "slug": "data-analytics",
+      "title": "Data Analytics",
+      "description": "A project focused on the data analysis workflow: cleaning data, exploring it with SQL and Excel, and presenting findings through visualizations.",
+      "cover": "",
+      "coverAlt": "",
+      "primaryText": "",
+      "primaryUrl": "",
+      "secondaryText": "",
+      "secondaryUrl": ""
+    },
+    {
+      "slug": "computer-networking",
+      "title": "Computer Networking",
+      "description": "A practical exploration of IP addressing, subnetting, router configuration, and network troubleshooting—core skills for understanding and maintaining connected systems.",
+      "cover": "",
+      "coverAlt": "",
+      "primaryText": "",
+      "primaryUrl": "",
+      "secondaryText": "",
+      "secondaryUrl": ""
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "heroHeadline": "Technology, problem-solving, and lifelong learning",
+  "heroIntro": "I am a Mathematics and Computing Science graduate with a strong interest in software development, networking, and data analytics. This portfolio shares my projects, areas of interest, and professional experience.",
+  "slides": [
+    {
+      "image": "images/SHP_group.jpg",
+      "alt": "Southern Highlands group photo"
+    },
+    {
+      "image": "images/kutubu.jpg",
+      "alt": "Kutubu photo"
+    },
+    {
+      "image": "images/Alumnai_Park.jpg",
+      "alt": "Alumni Park photo"
+    }
+  ]
+}

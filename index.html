@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,24 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta name="description" content="Explore Samuel Wini Kila's portfolio, including application development, data analytics, and networking projects.">
+    <meta id="meta-description" name="description" content="Explore Samuel Wini Kila's projects, experience, and interests in software development, networking, and data analytics.">
 
-    <title>Samuel Wini Kila | Portfolio</title>
+    <title id="page-title">Samuel Wini Kila | Portfolio</title>
 
-    <!-- External CSS -->
     <link rel="stylesheet" href="styles.css">
-
-    <!-- JavaScript -->
+    <script src="https://identity.netlify.com/v1/netlify-identity-widget.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    
     <header>
 
         <h1>
-            <a href="https://www.linkedin.com/in/samuel-wini-kila-46b313291" target="_blank" rel="noopener noreferrer">
+            <a id="site-name" href="https://www.linkedin.com/in/samuel-wini-kila-46b313291" target="_blank" rel="noopener noreferrer">
                 Samuel Wini Kila
             </a>
         </h1>
@@ -43,153 +39,92 @@
                 </li>
 
                 <li>
+                    <a href="#media">Media</a>
+                </li>
+
+                <li>
                     <a href="#contact">Contact</a>
                 </li>
             </ul>
         </nav>
 
     </header>
+
     <main>
 
         <section id="home">
-
-
-            <h2>Technology, problem-solving, and lifelong learning</h2>
-
-            <p>
-                I am a Mathematics and Computing Science graduate with a strong interest in
-                software development, networking, and data analytics. This portfolio shares
-                my projects, areas of interest, and professional experience.
-            </p>
-
+            <div class="hero-slideshow" aria-label="Featured cover photos">
+                <img id="hero-image" class="hero-image" src="images/SHP_group.jpg" alt="Featured portfolio cover">
+                <div class="hero-shade" aria-hidden="true"></div>
+            </div>
+            <div class="hero-content">
+                <p class="hero-eyebrow" id="hero-eyebrow">Samuel Wini Kila · Portfolio</p>
+                <h2 id="hero-headline">Technology, problem-solving, and lifelong learning</h2>
+                <p id="hero-intro">
+                    I am a Mathematics and Computing Science graduate with a strong interest in
+                    software development, networking, and data analytics. This portfolio shares
+                    my projects, areas of interest, and professional experience.
+                </p>
+                <a class="hero-cta" href="#projects">Explore my work <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="carousel-controls" aria-label="Cover photo controls">
+                <button class="carousel-arrow" id="previous-slide" type="button" aria-label="Previous cover photo">←</button>
+                <div class="carousel-dots" id="carousel-dots" aria-label="Choose a cover photo"></div>
+                <button class="carousel-arrow" id="next-slide" type="button" aria-label="Next cover photo">→</button>
+            </div>
         </section>
+
         <section id="about">
-
-            <h2>About Me</h2>
-            <p>
-                My background in Mathematics and Computing Science has shaped the way I approach
-                problems: with curiosity, careful thinking, and a willingness to keep learning.
-                I am particularly interested in software development, networking, cybersecurity,
-                databases, and data analytics.
-            </p>
-
-            <p>
-                I enjoy exploring how technology can address practical needs and building my
-                technical and professional skills through study, projects, and collaboration.
-            </p>
-            <p>
-                In 2025, I served as secretary of the Divine Word University Southern Highlands
-                Students Association (DWUSHSAS). I managed club records, helped organize meetings,
-                and supported communication—experience that strengthened my organization,
-                teamwork, and leadership skills.
-            </p>
-
-        </section>
-        <section id="projects">
-
-            <h2>Selected Projects</h2>
-
-
-            <p>
-                These projects reflect my experience and interests across web development,
-                data analysis, and computer networking.
-            </p>
-
-            <div class="project">
-
-                <h3>PNGRFL Website | Application Development</h3>
-
-                <p>
-                    A website project developed with HTML, CSS, and JavaScript. Visit the live
-                    site or browse my GitHub profile to explore more of my work.
-                </p>
-
-                <div class="project-links">
-                    <a class="project-link project-link-primary" href="https://pngrfl.netlify.app/" target="_blank" rel="noopener noreferrer">
-                        Visit PNGRFL website
-                        <span aria-hidden="true">↗</span>
-                    </a>
-                    <a class="project-link project-link-secondary" href="https://github.com/Sammy511-2026" target="_blank" rel="noopener noreferrer">
-                        GitHub profile
-                        <span aria-hidden="true">↗</span>
-                    </a>
+            <div class="section-inner">
+                <p class="section-eyebrow">A little about me</p>
+                <h2 id="about-title">About Me</h2>
+                <div id="about-content" class="about-content">
+                    <p>Loading portfolio content…</p>
                 </div>
-
             </div>
-
-            <div class="project">
-
-            
-
-                <h3>Data Analytics</h3>
-
-                <p>
-                    A project focused on the data analysis workflow: cleaning data, exploring it
-                    with SQL and Excel, and presenting findings through visualizations.
-                </p>
-
-            </div>
-
-            <div class="project">
-
-                
-
-                <h3>Computer Networking</h3>
-
-                <p>
-                    A practical exploration of IP addressing, subnetting, router configuration,
-                    and network troubleshooting—core skills for understanding and maintaining
-                    connected systems.
-                </p>
-
-            </div>
-
         </section>
 
-
-       
-        <section id="contact">
-
-            <h2>Let’s Connect</h2>
-
-            <p>
-                I welcome professional connections, collaboration, and opportunities to
-                contribute to technology projects. Reach out by email, WhatsApp, or LinkedIn.
-            </p>
-
-            <div class="contact-actions">
-                <a class="contact-action" href="mailto:kila511samuelwini@gmail.com">
-                    <span class="contact-label">Email</span>
-                    <span class="contact-value">kila511samuelwini@gmail.com</span>
-                    <span class="contact-arrow" aria-hidden="true">↗</span>
-                </a>
-
-                <a class="contact-action" href="https://wa.me/67574025637" target="_blank" rel="noopener noreferrer">
-                    <span class="contact-label">WhatsApp</span>
-                    <span class="contact-value">+675 74025637</span>
-                    <span class="contact-arrow" aria-hidden="true">↗</span>
-                </a>
-
-                <a class="contact-action" href="https://www.linkedin.com/in/samuel-wini-kila-46b313291" target="_blank" rel="noopener noreferrer">
-                    <span class="contact-label">LinkedIn</span>
-                    <span class="contact-value">Samuel Wini Kila</span>
-                    <span class="contact-arrow" aria-hidden="true">↗</span>
-                </a>
+        <section id="projects">
+            <div class="section-inner">
+                <p class="section-eyebrow">Selected work</p>
+                <h2 id="projects-title">Projects</h2>
+                <p id="projects-intro">
+                    A selection of my work and interests across web development, data analysis, and networking.
+                </p>
+                <div id="projects-list" class="projects-list" aria-live="polite">
+                    <p>Loading projects…</p>
+                </div>
             </div>
+        </section>
 
+        <section id="media">
+            <div class="section-inner">
+                <p class="section-eyebrow">Photos &amp; media</p>
+                <h2 id="media-title">Media</h2>
+                <p id="media-intro">A few moments and images from my work and journey.</p>
+                <div id="media-list" class="media-list" aria-live="polite">
+                    <p>Loading media…</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact">
+            <div class="section-inner">
+                <p class="section-eyebrow">Get in touch</p>
+                <h2 id="contact-title">Let’s Connect</h2>
+                <p id="contact-intro">
+                    I welcome professional connections, collaboration, and opportunities to contribute to technology projects.
+                </p>
+                <div id="contact-actions" class="contact-actions"></div>
+            </div>
         </section>
 
     </main>
 
-
-    
-
     <footer>
-
         <p>
-            &copy; 2026 SWK. All rights reserved.
+            &copy; <span id="current-year">2026</span> <span id="footer-text">SWK. All rights reserved.</span>
         </p>
-
     </footer>
 
 </body>

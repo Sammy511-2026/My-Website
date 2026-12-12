@@ -1,0 +1,41 @@
+{
+  "title": "Media",
+  "intro": "A few moments and images from my work and journey.",
+  "items": [
+    {
+      "slug": "aja",
+      "title": "AJA",
+      "caption": "",
+      "image": "images/AJA.jpg",
+      "alt": "AJA photo"
+    },
+    {
+      "slug": "alumni-park",
+      "title": "Alumni Park",
+      "caption": "",
+      "image": "images/Alumnai_Park.jpg",
+      "alt": "Alumni Park photo"
+    },
+    {
+      "slug": "kutubu",
+      "title": "Kutubu",
+      "caption": "",
+      "image": "images/kutubu.jpg",
+      "alt": "Kutubu photo"
+    },
+    {
+      "slug": "southern-highlands-group",
+      "title": "Southern Highlands",
+      "caption": "",
+      "image": "images/SHP_group.jpg",
+      "alt": "Southern Highlands group photo"
+    },
+    {
+      "slug": "profile",
+      "title": "Profile",
+      "caption": "",
+      "image": "images/profile_picture.jpg",
+      "alt": "Profile photo"
+    }
+  ]
+}
