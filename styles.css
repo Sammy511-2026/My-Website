@@ -476,6 +476,12 @@ footer p {
     color: white;
 }
 
+.analytics-disclosure {
+    margin-top: 8px;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
 img {
     max-width: 100%;
     display: block;

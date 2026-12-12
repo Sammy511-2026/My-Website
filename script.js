@@ -163,6 +163,28 @@ document.addEventListener("DOMContentLoaded", () => {
     slideTimer = window.setInterval(() => showSlide(activeSlide + 1), 6000);
   }
 
+  function loadVisitorAnalytics(settings) {
+    const token = typeof settings.cloudflareBeaconToken === "string"
+      ? settings.cloudflareBeaconToken.trim()
+      : "";
+    if (!token) return;
+
+    const beacon = document.createElement("script");
+    beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
+    beacon.type = "module";
+    beacon.async = true;
+    beacon.setAttribute("data-cf-beacon", JSON.stringify({ token }));
+    beacon.addEventListener("error", () => {
+      console.error("Cloudflare Web Analytics could not be loaded.");
+    });
+    document.head.append(beacon);
+
+    const footer = document.querySelector("footer");
+    if (footer) {
+      footer.append(makeElement("p", "analytics-disclosure", "This site uses Cloudflare Web Analytics to measure aggregate visits."));
+    }
+  }
+
   function renderSlideshow(home) {
     document.getElementById("hero-headline").textContent = home.heroHeadline || "";
     document.getElementById("hero-intro").textContent = home.heroIntro || "";
@@ -245,6 +267,10 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     renderContact(contact);
     document.getElementById("current-year").textContent = new Date().getFullYear();
+
+    loadJson("data/analytics.json")
+      .then(loadVisitorAnalytics)
+      .catch((error) => console.warn("Visitor analytics settings could not be loaded:", error));
   }
 
   document.addEventListener("visibilitychange", startSlideshow);

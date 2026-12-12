@@ -107,3 +107,12 @@ collections:
           - { label: "WhatsApp Link", name: "whatsappUrl", widget: "string" }
           - { label: "LinkedIn Display Text", name: "linkedinLabel", widget: "string" }
           - { label: "LinkedIn Link", name: "linkedinUrl", widget: "string" }
+
+  - name: "analytics"
+    label: "Visitor Analytics"
+    files:
+      - name: "cloudflare"
+        label: "Cloudflare Web Analytics"
+        file: "data/analytics.json"
+        fields:
+          - { label: "Cloudflare Beacon Token", name: "cloudflareBeaconToken", widget: "string", required: false, hint: "Paste the token from Cloudflare Web Analytics' manual JavaScript snippet. This browser token is public; do not enter a Cloudflare API token. Leave empty to disable analytics." }
