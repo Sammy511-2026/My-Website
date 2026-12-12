@@ -5,8 +5,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let slideTimer;
   let slides = [];
   let activeSlide = 0;
-  let commentsClient;
-  let commentsClientKey = "";
 
   if (window.netlifyIdentity) {
     window.netlifyIdentity.on("init", (user) => {
@@ -53,208 +51,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return image;
   }
 
-  function getCommentsClient(settings) {
-    if (!window.supabase || typeof window.supabase.createClient !== "function") {
-      throw new Error("The comments service could not be loaded. Please refresh and try again.");
-    }
-    if (typeof settings.supabaseUrl !== "string" || !settings.supabaseUrl.trim()) {
-      throw new Error("Comments are not configured yet. Add a Supabase Project URL in Site Admin → Comments Setup.");
-    }
-    if (typeof settings.supabaseAnonKey !== "string" || !settings.supabaseAnonKey.trim()) {
-      throw new Error("Comments are not configured yet. Add a Supabase public key in Site Admin → Comments Setup.");
-    }
-
-    let projectUrl;
-    try {
-      projectUrl = new URL(settings.supabaseUrl.trim());
-    } catch (error) {
-      throw new Error("Enter a valid HTTPS Supabase Project URL.");
-    }
-    if (projectUrl.protocol !== "https:") {
-      throw new Error("The Supabase Project URL must use HTTPS.");
-    }
-
-    const anonKey = settings.supabaseAnonKey.trim();
-    const clientKey = `${projectUrl.origin}:${anonKey}`;
-    if (!commentsClient || commentsClientKey !== clientKey) {
-      commentsClient = window.supabase.createClient(projectUrl.origin, anonKey, {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false
-        }
-      });
-      commentsClientKey = clientKey;
-    }
-    return commentsClient;
-  }
-
-  function errorMessage(error) {
-    return error && typeof error.message === "string"
-      ? error.message
-      : "Something went wrong. Please try again.";
-  }
-
-  function addCommentField(form, labelText, name, type, required, maxLength) {
-    const label = makeElement("label", "comment-field");
-    label.append(makeElement("span", "", labelText));
-    const field = type === "textarea" ? document.createElement("textarea") : document.createElement("input");
-    if (type !== "textarea") field.type = type;
-    field.name = name;
-    field.required = required;
-    field.maxLength = maxLength;
-    label.append(field);
-    form.append(label);
-    return field;
-  }
-
-  function setCommentStatus(status, message, isError) {
-    status.textContent = message;
-    status.classList.toggle("is-error", Boolean(isError));
-  }
-
-  function renderCommentList(container, comments) {
-    const list = makeElement("div", "comment-list");
-    if (!comments.length) {
-      list.append(makeElement("p", "comments-empty", "No comments yet. Be the first to comment."));
-    }
-
-    comments.forEach((comment) => {
-      const item = makeElement("article", "comment-item");
-      const meta = makeElement("div", "comment-meta");
-      meta.append(makeElement("strong", "comment-author", comment.display_name || "Member"));
-      const date = new Date(comment.created_at);
-      if (!Number.isNaN(date.getTime())) {
-        const time = makeElement("time", "comment-date", date.toLocaleString());
-        time.dateTime = date.toISOString();
-        meta.append(time);
-      }
-      item.append(meta, makeElement("p", "comment-body", comment.body || ""));
-      list.append(item);
-    });
-
-    container.append(list);
-  }
-
-  function renderCommentForm(container, client, targetKey, reloadComments) {
-    const section = makeElement("section", "comment-compose");
-    const form = makeElement("form", "comment-form");
-    const displayName = addCommentField(form, "Your name", "display-name", "text", true, 80);
-    displayName.autocomplete = "name";
-    const email = addCommentField(form, "Email address", "email", "email", true, 254);
-    email.autocomplete = "email";
-    const privacyNote = makeElement("p", "comment-privacy-note", "Your email is stored privately, is not verified, and will not appear with your comment.");
-    form.append(privacyNote);
-    const body = addCommentField(form, "Your comment", "body", "textarea", true, 2000);
-    body.rows = 4;
-
-    const honeypot = document.createElement("input");
-    honeypot.type = "text";
-    honeypot.name = "website";
-    honeypot.tabIndex = -1;
-    honeypot.autocomplete = "off";
-    honeypot.setAttribute("aria-hidden", "true");
-    honeypot.className = "comment-honeypot";
-    form.append(honeypot);
-
-    const actions = makeElement("div", "comment-actions");
-    const submit = makeElement("button", "comment-action-button comment-action-primary", "Post comment");
-    submit.type = "submit";
-    actions.append(submit);
-    const status = makeElement("p", "comment-status");
-    status.setAttribute("aria-live", "polite");
-    form.append(actions, status);
-    section.append(form);
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!form.reportValidity()) return;
-      if (honeypot.value) {
-        form.reset();
-        setCommentStatus(status, "Thanks. Your comment has been received.", false);
-        return;
-      }
-
-      submit.disabled = true;
-      setCommentStatus(status, "Posting your comment…", false);
-      try {
-        const { error } = await client.from("portfolio_comments").insert({
-          target_key: targetKey,
-          display_name: displayName.value.trim(),
-          email_address: email.value.trim(),
-          body: body.value.trim()
-        });
-        if (error) throw error;
-        reloadComments();
-      } catch (error) {
-        setCommentStatus(status, errorMessage(error), true);
-        submit.disabled = false;
-      }
-    });
-    container.append(section);
-  }
-
-  async function renderCommentPanel(panel, settings, targetKey, retry) {
-    panel.replaceChildren(makeElement("p", "comments-loading", "Loading comments…"));
-    try {
-      const client = getCommentsClient(settings);
-      const commentsResult = await client
-        .from("portfolio_comments")
-        .select("id, display_name, body, created_at")
-        .eq("target_key", targetKey)
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (commentsResult.error) throw commentsResult.error;
-
-      const content = makeElement("div", "comments-content");
-      renderCommentList(content, commentsResult.data || []);
-      renderCommentForm(content, client, targetKey, retry);
-      panel.replaceChildren(content);
-      return true;
-    } catch (error) {
-      const message = makeElement("p", "comments-error", errorMessage(error));
-      const retryButton = makeElement("button", "comment-action-button comment-action-secondary", "Try again");
-      retryButton.type = "button";
-      retryButton.addEventListener("click", retry);
-      panel.replaceChildren(message, retryButton);
-      return false;
-    }
-  }
-
-  function addComments(container, settings, targetKey) {
-    const comments = makeElement("div", "comments");
-    const toggle = makeElement("button", "comments-toggle", "Show comments");
-    toggle.type = "button";
-    toggle.setAttribute("aria-expanded", "false");
-    const panel = makeElement("div", "comments-panel");
-    panel.hidden = true;
-    comments.append(toggle, panel);
-
-    let loaded = false;
-    let loading = false;
-    let loadComments;
-    loadComments = () => {
-      if (loading) return;
-      loading = true;
-      renderCommentPanel(panel, settings, targetKey, loadComments)
-        .then((success) => {
-          loaded = success;
-        })
-        .finally(() => {
-          loading = false;
-        });
-    };
-
-    toggle.addEventListener("click", () => {
-      const expanded = toggle.getAttribute("aria-expanded") === "true";
-      toggle.setAttribute("aria-expanded", String(!expanded));
-      panel.hidden = expanded;
-      toggle.textContent = expanded ? "Show comments" : "Hide comments";
-      if (!expanded && !loaded) loadComments();
-    });
-    container.append(comments);
-  }
-
   function renderLinks(container, item) {
     const links = [];
     if (item.primaryUrl) {
@@ -279,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (linksContainer.childElementCount) container.append(linksContainer);
   }
 
-  function renderProject(project, settings) {
+  function renderProject(project) {
     const card = makeElement("article", "project");
     const cover = safeImageUrl(project.cover);
     if (cover) addImage(card, cover, project.coverAlt || project.title, "project-cover");
@@ -288,23 +84,17 @@ document.addEventListener("DOMContentLoaded", () => {
     body.append(makeElement("h3", "", project.title || "Untitled project"));
     body.append(makeElement("p", "", project.description || ""));
     renderLinks(body, project);
-    const comments = makeElement("div", "project-comments");
-    addComments(comments, settings, `project:${project.slug}`);
-    body.append(comments);
     card.append(body);
     return card;
   }
 
-  function renderMedia(item, settings) {
+  function renderMedia(item) {
     const card = makeElement("article", "media-card");
     addImage(card, item.image, item.alt || item.title || "Portfolio media");
 
     const body = makeElement("div", "media-card-body");
     body.append(makeElement("h3", "", item.title || "Untitled media"));
     if (item.caption) body.append(makeElement("p", "", item.caption));
-    const comments = makeElement("div", "media-comments");
-    addComments(comments, settings, `media:${item.slug}`);
-    body.append(comments);
     card.append(body);
     return card;
   }
@@ -422,14 +212,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadPortfolio() {
-    const [site, home, about, projectsData, mediaData, contact, comments] = await Promise.all([
+    const [site, home, about, projectsData, mediaData, contact] = await Promise.all([
       loadJson("data/site.json"),
       loadJson("data/home.json"),
       loadJson("data/about.json"),
       loadJson("data/projects.json"),
       loadJson("data/media.json"),
-      loadJson("data/contact.json"),
-      loadJson("data/comments.json")
+      loadJson("data/contact.json")
     ]);
 
     renderSiteSettings(site);
@@ -444,14 +233,14 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("projects-intro").textContent = projectsData.intro || "";
     projectsList.replaceChildren(
       ...(Array.isArray(projectsData.projects)
-        ? projectsData.projects.map((project) => renderProject(project, comments))
+        ? projectsData.projects.map(renderProject)
         : [])
     );
     document.getElementById("media-title").textContent = mediaData.title || "Media";
     document.getElementById("media-intro").textContent = mediaData.intro || "";
     mediaList.replaceChildren(
       ...(Array.isArray(mediaData.items)
-        ? mediaData.items.map((item) => renderMedia(item, comments))
+        ? mediaData.items.map(renderMedia)
         : [])
     );
     renderContact(contact);

@@ -65,7 +65,6 @@ collections:
             widget: "list"
             summary: "{{title}}"
             fields:
-              - { label: "Unique Slug (keep stable for comments)", name: "slug", widget: "string" }
               - { label: "Project Title", name: "title", widget: "string" }
               - { label: "Description", name: "description", widget: "text" }
               - { label: "Cover Image", name: "cover", widget: "image", required: false }
@@ -89,7 +88,6 @@ collections:
             widget: "list"
             summary: "{{title}}"
             fields:
-              - { label: "Unique Slug (keep stable for comments)", name: "slug", widget: "string" }
               - { label: "Title", name: "title", widget: "string" }
               - { label: "Caption", name: "caption", widget: "text", required: false }
               - { label: "Image (uploads are saved to the media library)", name: "image", widget: "image" }
@@ -109,13 +107,3 @@ collections:
           - { label: "WhatsApp Link", name: "whatsappUrl", widget: "string" }
           - { label: "LinkedIn Display Text", name: "linkedinLabel", widget: "string" }
           - { label: "LinkedIn Link", name: "linkedinUrl", widget: "string" }
-
-  - name: "comments"
-    label: "Comments Setup"
-    files:
-      - name: "email-comments"
-        label: "Visitor Comments"
-        file: "data/comments.json"
-        fields:
-          - { label: "Supabase Project URL", name: "supabaseUrl", widget: "string", hint: "Copy the Project URL from Supabase Settings → API." }
-          - { label: "Supabase Public Key", name: "supabaseAnonKey", widget: "string", hint: "Use the publishable or legacy anon key, never the service_role or secret key. Run supabase/schema.sql in the Supabase SQL Editor first. Visitor email addresses are stored privately and are not returned by the public comments API." }
