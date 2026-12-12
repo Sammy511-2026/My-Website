@@ -3,8 +3,8 @@
   "intro": "These projects reflect my experience and interests across web development, data analysis, and computer networking.",
   "projects": [
     {
-      "title": "Online Police Recruitment System",
-      "description": "A web-based recruitment platform built as an independent project to help streamline the recruitment process.",
+      "title": "PNG RFL Management System",
+      "description": "This project is one of my independent project. While the frontend is live and can be accessed through the provided link, the backend is planned.\nThe Technology stack used are:\n- React.JS for the interactive frontend. \n- MySQL database and a PHP backend (Planned)",
       "cover": "",
       "coverAlt": "",
       "primaryText": "Visit the project",
