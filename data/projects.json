@@ -11,26 +11,6 @@
       "primaryUrl": "https://pngrfl.netlify.app/",
       "secondaryText": "GitHub profile",
       "secondaryUrl": "https://github.com/Sammy511-2026"
-    },
-    {
-      "title": "Data Analytics",
-      "description": "A project focused on the data analysis workflow: cleaning data, exploring it with SQL and Excel, and presenting findings through visualizations.",
-      "cover": "",
-      "coverAlt": "",
-      "primaryText": "",
-      "primaryUrl": "",
-      "secondaryText": "",
-      "secondaryUrl": ""
-    },
-    {
-      "title": "Computer Networking",
-      "description": "A practical exploration of IP addressing, subnetting, router configuration, and network troubleshooting—core skills for understanding and maintaining connected systems.",
-      "cover": "",
-      "coverAlt": "",
-      "primaryText": "",
-      "primaryUrl": "",
-      "secondaryText": "",
-      "secondaryUrl": ""
     }
   ]
 }
