@@ -85,7 +85,46 @@ document.addEventListener("DOMContentLoaded", () => {
     body.append(makeElement("p", "", project.description || ""));
     renderLinks(body, project);
     card.append(body);
+
+    if (Array.isArray(project.media) && project.media.length) {
+      const gallery = makeElement("div", "project-media-gallery");
+      project.media.forEach((item) => {
+        if (!item || !safeImageUrl(item.image)) return;
+        const figure = makeElement("figure", "project-media-item");
+        addImage(figure, item.image, item.alt || item.caption || project.title || "Project media");
+        if (item.caption) figure.append(makeElement("figcaption", "", item.caption));
+        gallery.append(figure);
+      });
+      if (gallery.childElementCount) card.append(gallery);
+    }
+
     return card;
+  }
+
+  function renderProjects(projects) {
+    const categories = ["Web Development", "Data Analytics", "Networking"];
+    const groupedProjects = new Map();
+    projects.forEach((project) => {
+      const category = typeof project.category === "string" && project.category.trim()
+        ? project.category.trim()
+        : "Web Development";
+      if (!groupedProjects.has(category)) groupedProjects.set(category, []);
+      groupedProjects.get(category).push(project);
+    });
+
+    const orderedCategories = [
+      ...categories.filter((category) => groupedProjects.has(category)),
+      ...Array.from(groupedProjects.keys()).filter((category) => !categories.includes(category))
+    ];
+
+    projectsList.replaceChildren(...orderedCategories.map((category) => {
+      const section = makeElement("div", "project-category");
+      section.append(makeElement("h3", "project-category-title", category));
+      const grid = makeElement("div", "projects-grid");
+      grid.append(...groupedProjects.get(category).map(renderProject));
+      section.append(grid);
+      return section;
+    }));
   }
 
   function renderMedia(item) {
@@ -252,11 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     document.getElementById("projects-title").textContent = projectsData.title || "Projects";
     document.getElementById("projects-intro").textContent = projectsData.intro || "";
-    projectsList.replaceChildren(
-      ...(Array.isArray(projectsData.projects)
-        ? projectsData.projects.map(renderProject)
-        : [])
-    );
+    renderProjects(Array.isArray(projectsData.projects) ? projectsData.projects : []);
     document.getElementById("media-title").textContent = mediaData.title || "Media";
     document.getElementById("media-intro").textContent = mediaData.intro || "";
     mediaList.replaceChildren(

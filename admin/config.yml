@@ -66,9 +66,23 @@ collections:
             summary: "{{title}}"
             fields:
               - { label: "Project Title", name: "title", widget: "string" }
+              - label: "Topic"
+                name: "category"
+                widget: "select"
+                options: ["Web Development", "Data Analytics", "Networking"]
+                default: "Web Development"
               - { label: "Description", name: "description", widget: "text" }
               - { label: "Cover Image", name: "cover", widget: "image", required: false }
               - { label: "Cover Image Alternative Text", name: "coverAlt", widget: "string", required: false }
+              - label: "Project Media Gallery"
+                name: "media"
+                widget: "list"
+                required: false
+                summary: "{{caption}}"
+                fields:
+                  - { label: "Image", name: "image", widget: "image" }
+                  - { label: "Image Alternative Text", name: "alt", widget: "string", required: false }
+                  - { label: "Caption", name: "caption", widget: "string", required: false }
               - { label: "Primary Link Text", name: "primaryText", widget: "string", required: false }
               - { label: "Primary Link URL", name: "primaryUrl", widget: "string", required: false }
               - { label: "Secondary Link Text", name: "secondaryText", widget: "string", required: false }
